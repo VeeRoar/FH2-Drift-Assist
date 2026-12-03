@@ -15,13 +15,13 @@ static const Text messages[]={
 #include "../src/menu_text.def"
 #undef DRIFT_MENU_TEXT
 };
-static FH2Setting rows[8];
+static FH2Setting rows[9];
 static int count,zh,official,translated;
 static const char *catalog,*description;
 static void *game(void){return NULL;}
 static void *code(uint32_t unused){(void)unused;return NULL;}
 static FH2Mod *reg(const FH2ModInfo *info){
-    assert(!strcmp(info->version,"0.5.2-arcade1"));
+    assert(!strcmp(info->version,"0.7.0"));
     description=info->description;return (FH2Mod*)1;
 }
 static int language(FH2Mod *mod,const char *tag,const char *data,size_t size){
@@ -77,10 +77,11 @@ int main(int argc,char **argv){
     if(official){api.add_translation=language;api.tr=translate;api.set_mod_description=describe;}
     HMODULE dll=LoadLibraryA(argv[1]);assert(dll);
     int (*init)(const FH2ModApi*)=(void*)GetProcAddress(dll,"fh2mod_init");
-    assert(init && !init(&api) && count==8);
-    assert(translated==(official?17:0));check_text(description,"Description");
+    assert(init && !init(&api) && count==9);
+    assert(translated==(official?19:0));check_text(description,"Description");
     for(int i=0;i<count;i++){
         const char *key=!strcmp(rows[i].key,"FrontSlipDegrees")?"FrontSlip":rows[i].key;
+        if(!strcmp(key,"StabilizeSpins"))key="SpinCamera";
         char label[80],help[80];snprintf(label,sizeof(label),"%sLabel",key);snprintf(help,sizeof(help),"%sHelp",key);
         check_text(rows[i].label,label);check_text(rows[i].description,help);
     }
@@ -97,13 +98,16 @@ int main(int argc,char **argv){
         if(!strcmp(argv[4],"write"))s->on_slide(s->user,s->key,modified[i]);
     }
     assert(row("Enabled")->value==!custom && row("ChaseCamera")->value==!custom);
+    FH2Setting *spin=row("StabilizeSpins");
+    assert(spin->kind==FH2_SETTING_ON_OFF && spin->value==!custom && spin->on_change);
     FH2Setting *cockpit=row("CockpitSync");
     assert(cockpit->kind==FH2_SETTING_ON_OFF && cockpit->value==!custom && cockpit->on_change);
     if(!strcmp(argv[4],"write")){
         row("Enabled")->on_change(NULL,"Enabled",0);
         row("ChaseCamera")->on_change(NULL,"ChaseCamera",0);
         cockpit->on_change(cockpit->user,cockpit->key,0);
+        spin->on_change(spin->user,spin->key,0);
     }
-    printf("PASS API %s %s %s: 8 localized settings, 17 texts and saved values\n",argv[3],argv[2],argv[4]);
+    printf("PASS API %s %s %s: 9 localized settings, 19 texts and saved values\n",argv[3],argv[2],argv[4]);
     return 0;
 }

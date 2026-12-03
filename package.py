@@ -5,7 +5,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
-ASSET = DIST / "FH2-Drift-Assist-0.6.0-win-x64.zip"
+ASSET = DIST / "FH2-Drift-Assist-0.7.0-win-x64.zip"
 
 
 def build():
@@ -14,7 +14,7 @@ def build():
     source = [Path(n) for n in [*docs, "build.ps1", "package.py", "RELEASE.md", ".gitignore"]]
     source.extend(licenses)
     for folder, extensions in (("src", {".c", ".h", ".def", ".sql"}), ("installer", {".cs", ".xml"}),
-                               ("tests", {".c", ".py"}), ("preset", {".ini"})):
+                               ("tests", {".c", ".h", ".py"}), ("preset", {".ini"})):
         source.extend(sorted(p.relative_to(ROOT) for p in (ROOT / folder).rglob("*") if p.suffix in extensions))
     animation = [Path("Animation") / name for name in
                  ("AnimationSetup.cs", "setup.ps1", "manager.py", "scan_fh2.py", "known_fh2.json")]

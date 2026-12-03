@@ -22,7 +22,7 @@ static unsigned char *base;
 static SRWLOCK lock=SRWLOCK_INIT;
 static AssistConfig config;
 static AssistState state;
-static int camera_enabled=1;
+static int camera_enabled=1, stabilize_spins=1;
 static float camera_forward=.5f;
 static int chinese;
 static void (*original_chase[3])(void*,float,unsigned char);
@@ -113,8 +113,9 @@ static void on_suspension(FH2Context* ctx,void* user){
         if(WriteProcessMemory(GetCurrentProcess(),(void*)(uintptr_t)(ctx->rsi+0x5c),angles,8,&written)&&written==8)InterlockedIncrement(&suspension_samples);
     }
 }
+#include "chase_spin.h"
 static void chase_update(void* raw,float dt,unsigned char reinit,int index){
-    original_chase[index](raw,dt,reinit);
+    chase_native_orbit(raw,dt,reinit,index);
     int enabled;float distance;
     AcquireSRWLockShared(&lock);enabled=camera_enabled;distance=camera_forward;ReleaseSRWLockShared(&lock);
     if(!enabled||!isfinite(dt)||dt<=0||dt>.1f)return;
@@ -368,6 +369,7 @@ static DWORD WINAPI setup(void* unused){
         keyboard_hook=axis && api->enable_hooks(mod,axis);
     }
     api->log(mod,keyboard_hook?"Keyboard steering adapter ready.":"Keyboard steering adapter unavailable.");
+    setup_spin_camera();
     static const unsigned tables[]={0x2e783a0,0x2e78610,0x2e78880};
     void* callbacks[]={(void*)chase0,(void*)chase1,(void*)chase2};
     for(int i=0;i<3;i++){
@@ -421,7 +423,7 @@ FH2MOD_EXPORT int fh2mod_init(const FH2ModApi* a){
                          a->add_translation && a->tr;
     chinese=supports_catalog?0:chinese_ui();
     FH2ModInfo info={0};
-    info.size=sizeof(info);info.name="FH2 Drift Assist";info.version="0.5.2-arcade1";info.platform_version="2.6.0";
+    info.size=sizeof(info);info.name="FH2 Drift Assist";info.version="0.7.0";info.platform_version="2.6.0";
     info.description=menu_text(&Description);
     mod=api->register_mod(&info);if(!mod)return 1;
     if(supports_catalog){

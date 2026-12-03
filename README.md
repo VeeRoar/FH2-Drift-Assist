@@ -13,7 +13,7 @@ The inspiration is **CarX Drift Racing Online 2**, particularly the way its arca
 - **See the countersteer from the cockpit.** The driver's hands and the steering wheel follow the steering applied to the front wheels. The installer fits the longer FH6 movement to each compatible car's original grip, including cars where both hands rest above the horizontal centreline. The standard round-wheel motion turns approximately 270° each way (540° lock to lock). Supported yokes use approximately 140° each way. The 60° and 74° suspension figures refer to the inside front tyre.
 - **Keep control over crests.** When the car loses wheel contact or tips too far for a reliable ground estimate, the assist carries forward its last supported steering range. You can still steer in the air. This reduces the abrupt centring and front-wheel twitch that can otherwise show up over bumps or when landing.
 - **Switch cars or input devices.** The assist follows the player's current car. It accepts analogue stick input and the combined driving axis supplied by FH2 Mouse & Keyboard. Full steering-key input can still request the full available range with a stick deadzone enabled.
-- **Watch the rear move.** An optional drift chase camera moves the pivot forward in both near and far chase views, making it easier to read the rear of the car as it slides.
+- **Keep the exit in view during a 360°.** In near or far chase view, a fast spin while moving lets the car rotate across the frame while the camera follows the direction of travel. As the car straightens, the view holds briefly and eases back behind it. Ordinary corners and sustained drifts use the usual chase behaviour. You can still look around or look back at any time. This CarX-inspired feature is on by default.
 
 ## Choose your suspension
 
@@ -42,11 +42,11 @@ The mod creates missing kit entries when FH2 Mod Platform builds its working dat
 ## Install and drive
 
 1. Set up the dependencies above and launch FH2 once. Close the game and Azimuth.
-2. Extract the entire **FH2-Drift-Assist-0.6.0-win-x64.zip** and run **Install.exe**. Select the folder containing `azimuth.exe`, then the FH2 **Mount** folder containing `AppxManifest.xml` and `media`.
+2. Extract the entire **FH2-Drift-Assist-0.7.0-win-x64.zip** and run **Install.exe**. Select the folder containing `azimuth.exe`, then the FH2 **Mount** folder containing `AppxManifest.xml` and `media`.
 3. The installer installs the assist, both garage kits and their labels. The animation setup asks for your FH6 `animation.zip` and the three DLLs in the requirements table. If it cannot find Python, select your 64-bit `python.exe` with NumPy installed. Allow the first scan to finish. Keep the selected tools in their original locations.
 4. From your Azimuth folder, start **Play FH2 (Drift Assist).cmd**. This launcher checks the active car folders each time you run it and fits the animation to newly added compatible cars before opening Azimuth. You can create a desktop shortcut to this file. In the garage, fit one suspension and adjust the steering under **Mods → FH2 Drift Assist**.
 
-**Upgrading.** Select the same folders and keep the complete extracted package together. Existing `FH2DriftAssist.ini` settings are preserved. The 0.6.0 bundle ships the in-game tested **0.5.2-arcade1** steering DLL. The Mods menu shows that component version. Its speed-dependent response is identical to the playtested build.
+**Upgrading.** Select the same folders and keep the complete extracted package together. The installer preserves your existing `FH2DriftAssist.ini`. The new **Stabilize 360 spins** setting defaults to On for existing installations too. If you previously turned off **Drift chase camera**, enable it under **Mods → FH2 Drift Assist** to try the feature.
 
 **New cars.** The scan covers car archives and loose default driver clips in `media`, enabled Extra Options car packs, `mediapc` and `mediaoverride`. Compatible cars need the original `scene/Drivers/default/leftRightTurn.gr2` with the steering-wheel track and the matching driver bones. Cars without that clip keep their existing behaviour. The scan records unsupported rigs, corrupt archives and externally edited overrides in `DriftAssistAnimation/FH2/last-scan.json` in your Azimuth folder. Starting `azimuth.exe` directly skips this scan. Suspension options come from the mod platform's database rebuild.
 
@@ -62,6 +62,7 @@ The mod creates missing kit entries when FH2 Mod Platform builds its working dat
 | Front slip window | 12° | 4–24°, in steps of 1°. A smaller window keeps the front wheels closer to their travel direction at speed. A larger window gives the driver more room. |
 | Cockpit steering sync | On | Drives the cockpit animation from the applied front-wheel angle. Off returns animation control to the normal game input. Installed animation clips stay fitted. |
 | Drift chase camera | On | Moves the chase-camera pivot forward. Can be switched independently. |
+| Stabilize 360 spins | On | With **Drift chase camera** enabled, steadies the view during a moving spin and eases back into normal follow. Turn off this setting alone to keep the forward pivot. |
 
 **To drive with the kits only**, switch off **Drift assist** under **Mods → FH2 Drift Assist**. The loaded plugin continues to register the garage upgrades.
 

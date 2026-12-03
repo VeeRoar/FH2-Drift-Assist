@@ -195,6 +195,7 @@ static void verify_stops(int id,int level,float limit,float filtered){
     check_cockpit(car,expected_cockpit(limit));
     putf(body-0x350,0);putf(body-0x350+8,0);
 }
+#include "test_chase_spin.h"
 int main(int argc,char **argv){
     static FH2ModApi fixture_api;fixture_api.log=quiet;api=&fixture_api;
     base=calloc(1,0x3700000);manager=calloc(1,0xac00);car=calloc(1,0x5000);
@@ -213,6 +214,7 @@ int main(int argc,char **argv){
     assemble(body,74,SLR_FILTERED_LOCK);
     early.xmm[12].f[0]=1.f/60;axis.rdi=(uintptr_t)pad;solver.rdi=(uintptr_t)body;solver.xmm[8].f[0]=2.6f;
     config=assist_defaults();keyboard_hook=1;lock_ready=1;check_equipped_row();
+    check_chase_spin();
 
     frames(settled_frames,0,-1);assert(wheels[0]<-1 && wheels[1]<-1);
     frames(settled_frames,0,1);assert(wheels[0]>1 && wheels[1]>1);

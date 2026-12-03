@@ -4,7 +4,7 @@ Push-Location $PSScriptRoot
 try {
     $out = (New-Item -ItemType Directory -Force -Path 'dist').FullName
     if (!$Plugin) {
-        & $Zig cc -std=c23 -O2 -Isrc -shared src/slr.c src/assist.c src/camera_math.c -o dist/FH2DriftAssist.dll
+        & $Zig cc -std=c23 -O2 -s -Isrc -shared src/slr.c src/assist.c src/camera_math.c -o dist/FH2DriftAssist.dll
         if ($LASTEXITCODE) { throw 'Mod compilation failed.' }
         $Plugin = 'dist/FH2DriftAssist.dll'
     }

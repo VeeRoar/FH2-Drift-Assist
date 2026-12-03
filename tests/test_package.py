@@ -72,13 +72,18 @@ class Probe {
             assert strings(loose.read_bytes()) == expected, zip_path
         ini = az / "fh2-mods/FH2DriftAssist.ini"
         assert ini.read_bytes() == (package / "source/preset/FH2DriftAssist.ini").read_bytes()
-        assert b"CockpitSync=1" in ini.read_bytes().splitlines()
+        for option in (b"CockpitSync=1", b"StabilizeSpins=1"):
+            assert option in ini.read_bytes().splitlines()
         custom_preset = b"[DriftAssist]\r\nDeadzone=9\r\nCockpitSync=0\r\n"
         ini.write_bytes(custom_preset)
         subprocess.run(command, check=True)
         stopped = subprocess.run(command, env={**os.environ, "FH2_TEST_STOP": "1"}, capture_output=True)
         assert stopped.returncode != 0 and b"Animation setup stopped" in stopped.stderr
         assert ini.read_bytes() == custom_preset and len(list((az / "ModBackups").iterdir())) == 1
+        disabled_spin = custom_preset + b"StabilizeSpins=0\r\n"
+        ini.write_bytes(disabled_spin)
+        subprocess.run(command, check=True)
+        assert ini.read_bytes() == disabled_spin
 
         sql = (package / "source/src/drift_kits.sql").read_text(encoding="utf-8")
         db = sqlite3.connect(":memory:")

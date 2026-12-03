@@ -53,6 +53,7 @@ static void retry_save(void){
     AcquireSRWLockExclusive(&lock);
     save_int(L"Enabled",config.enabled);
     save_int(L"ChaseCamera",camera_enabled);
+    save_int(L"StabilizeSpins",stabilize_spins);
     save_int(L"CockpitSync",cockpit_enabled);
     for(size_t i=0;i<SLIDER_COUNT;i++)
         save_int(sliders[i].ini_key,(int)lroundf(*sliders[i].value*sliders[i].storage_scale));
@@ -65,6 +66,8 @@ static void changed(void *user,const char *key,int value){
         config.enabled=!!value;
         if(!value)clear_manual();
         save_int(L"Enabled",config.enabled);
+    }else if(!strcmp(key,"StabilizeSpins")){
+        stabilize_spins=!!value;save_int(L"StabilizeSpins",stabilize_spins);
     }else if(!strcmp(key,"ChaseCamera")){
         camera_enabled=!!value;save_int(L"ChaseCamera",camera_enabled);
     }else if(!strcmp(key,"CockpitSync")){
@@ -99,6 +102,7 @@ static void register_settings(void){
     config=assist_defaults();
     config.enabled=load_int(L"Enabled",config.enabled,0,1);
     camera_enabled=load_int(L"ChaseCamera",1,0,1);
+    stabilize_spins=load_int(L"StabilizeSpins",1,0,1);
     add_toggle("Enabled",&EnabledLabel,&EnabledHelp,config.enabled);
     for(size_t i=0;i<SLIDER_COUNT;i++){
         const DriftSlider *s=&sliders[i];
@@ -113,6 +117,7 @@ static void register_settings(void){
         api->add_setting(mod,&row);
     }
     add_toggle("ChaseCamera",&ChaseCameraLabel,&ChaseCameraHelp,camera_enabled);
+    add_toggle("StabilizeSpins",&SpinCameraLabel,&SpinCameraHelp,stabilize_spins);
     cockpit_enabled=load_int(L"CockpitSync",1,0,1);
     add_toggle("CockpitSync",&CockpitSyncLabel,&CockpitSyncHelp,cockpit_enabled);
 }
