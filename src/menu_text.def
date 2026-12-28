@@ -18,3 +18,6 @@ DRIFT_MENU_TEXT(ChaseCameraHelp, "Moves the chase camera pivot toward the front 
 
 DRIFT_MENU_TEXT(SpinCameraLabel, "Stabilize 360 spins", "360 度漂移鏡頭穩定")
 DRIFT_MENU_TEXT(SpinCameraHelp, "During a fast spin, keep the chase camera facing your direction of travel. Manual camera look takes priority.", "快速旋轉漂移時，讓追車鏡頭朝向行進方向。手動環視優先。")
+
+DRIFT_MENU_TEXT(NativeGripSteeringLabel, "Native grip steering", "原生抓地轉向")
+DRIFT_MENU_TEXT(NativeGripSteeringHelp, "With drift assist on, keep FH2 steering while gripping. Blend in drift assist as the rear slides, then return smoothly to FH2 steering. Restart for Polestar 1 rates.", "啟用漂移輔助時，抓地行駛沿用 FH2 原生轉向。車尾側滑時逐漸介入，恢復抓地後平順交回原生轉向。Polestar 1 的轉向速率需重新啟動遊戲才會更新。")

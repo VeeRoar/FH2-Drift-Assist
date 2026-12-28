@@ -15,13 +15,13 @@ static const Text messages[]={
 #include "../src/menu_text.def"
 #undef DRIFT_MENU_TEXT
 };
-static FH2Setting rows[9];
+static FH2Setting rows[10];
 static int count,zh,official,translated;
 static const char *catalog,*description;
 static void *game(void){return NULL;}
 static void *code(uint32_t unused){(void)unused;return NULL;}
 static FH2Mod *reg(const FH2ModInfo *info){
-    assert(!strcmp(info->version,"0.7.0"));
+    assert(!strcmp(info->version,"0.8.0"));
     description=info->description;return (FH2Mod*)1;
 }
 static int language(FH2Mod *mod,const char *tag,const char *data,size_t size){
@@ -53,7 +53,12 @@ static int add(FH2Mod *mod,const FH2Setting *s){
     for(int i=0;i<count;i++)assert(strcmp(rows[i].key,s->key));
     rows[count++]=*s;return 1;
 }
-static void sql(FH2Mod *mod,const char *s){(void)mod;(void)s;}
+static int polestar_rows,kit_rows;
+static void sql(FH2Mod *mod,const char *s){
+    assert(mod && s);
+    if(strstr(s,"POL_Polestar1_20"))polestar_rows++;
+    else kit_rows++;
+}
 static void logline(FH2Mod *mod,const char *s){(void)mod;(void)s;}
 static FH2Setting *row(const char *key){
     for(int i=0;i<count;i++)if(!strcmp(key,rows[i].key))return &rows[i];
@@ -77,8 +82,8 @@ int main(int argc,char **argv){
     if(official){api.add_translation=language;api.tr=translate;api.set_mod_description=describe;}
     HMODULE dll=LoadLibraryA(argv[1]);assert(dll);
     int (*init)(const FH2ModApi*)=(void*)GetProcAddress(dll,"fh2mod_init");
-    assert(init && !init(&api) && count==9);
-    assert(translated==(official?19:0));check_text(description,"Description");
+    assert(init && !init(&api) && count==10);
+    assert(translated==(official?21:0));check_text(description,"Description");
     for(int i=0;i<count;i++){
         const char *key=!strcmp(rows[i].key,"FrontSlipDegrees")?"FrontSlip":rows[i].key;
         if(!strcmp(key,"StabilizeSpins"))key="SpinCamera";
@@ -91,6 +96,10 @@ int main(int argc,char **argv){
     FH2Setting *deadzone=row("Deadzone");
     assert(deadzone->min==0 && deadzone->max==.15f && deadzone->step==.01f && deadzone->display_scale==100);
     int custom=!strcmp(argv[4],"read");
+    FH2Setting *native=row("NativeGripSteering");
+    assert(native->kind==FH2_SETTING_ON_OFF && native->value==custom && native->on_change);
+    assert(kit_rows==1 && polestar_rows==!custom);
+    if(!strcmp(argv[4],"write"))native->on_change(native->user,native->key,1);
     for(size_t i=0;i<sizeof(keys)/sizeof(*keys);i++){
         FH2Setting *s=row(keys[i]);
         assert(s->kind==FH2_SETTING_SLIDER && s->step>0 && s->on_slide);
@@ -108,6 +117,6 @@ int main(int argc,char **argv){
         cockpit->on_change(cockpit->user,cockpit->key,0);
         spin->on_change(spin->user,spin->key,0);
     }
-    printf("PASS API %s %s %s: 9 localized settings, 19 texts and saved values\n",argv[3],argv[2],argv[4]);
+    printf("PASS API %s %s %s: 10 localized settings, 21 texts and saved values\n",argv[3],argv[2],argv[4]);
     return 0;
 }

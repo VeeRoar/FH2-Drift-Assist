@@ -2,12 +2,22 @@
 
 [繁體中文](README.zh-Hant.md)
 
-An integrated drift mod for **Forza Horizon 2 on Azimuth**. One installer adds automatic countersteer, quick steering for controllers and keyboards, and two garage upgrades. **Equip one of the supplied suspensions** to get the steering range the assist was tuned around.
+**Version 0.8.0** adds optional **Native grip steering** to FH2 Drift Assist for Azimuth. With this option on, FH2 handles ordinary cornering using your controller or keyboard. As the rear starts sliding, automatic countersteer blends in. The assist can stay engaged through a quick direction change and hands steering back as the tyres regain grip.
 
-The inspiration is **CarX Drift Racing Online 2**, particularly the way its arcade steering lets you catch a slide and unwind the wheel. In the creator's FH2 playtesting, the combination of assist and drift suspension felt **very close to CarX**. The comparison describes the driving feel. The mod runs its own steering controller against FH2 vehicle physics.
+## Try native grip steering
+
+1. [Install or update](#install-and-drive), open Azimuth and select **Forza Horizon 2 → Play**. Pause in game and open **Mods → FH2 Drift Assist**.
+2. Leave **Drift assist** on, set **Countersteer strength** above 0% and switch **Native grip steering** on. The new option defaults to **Off**. Turning it off restores full-time assistance. Turn **Drift assist** off to disable steering assistance.
+3. Keep the same car, tyres and suspension while comparing a steady turn, a gradual power slide, a left-to-right transition and a lift back to grip. Suspension settings and other steering mods still apply. The **Front slip window** slider adjusts assisted steering during a drift. Rear tyre slip and vehicle motion determine when assistance starts.
+
+You can also close FH2 and Azimuth and set `NativeGripSteering=1` under `[DriftAssist]` in `fh2-mods/FH2DriftAssist.ini` in your Azimuth folder. Use `0` for full-time assistance. The switch works immediately in the menu. **Polestar 1** owners should restart FH2 after switching modes to refresh the car's steering rates.
+
+The package includes both garage suspension kits, cockpit steering sync, per-car animation setup and the near and far chase cameras. Either suspension gives you more steering travel for drifting. You can try native grip steering on a standard suspension too.
 
 ## How it drives
 
+- **Link two corners.** With Native grip steering on, the assist can stay engaged through a brief pause between slides. It looks for steering input while the rear is still sliding, then checks whether the car keeps rotating as you cross centre. Let the car settle and FH2 takes over again.
+- **Catch a slide over bumps.** For a short time after a wheel lifts, the assist checks whether the body and rear axle are sliding the same way while the car rotates. This helps it pick up a slide even when the rear tyres report less slip. A bump by itself does not trigger countersteer.
 - **Catch a large slide.** The assist estimates the front wheels’ direction of travel using the car's forward speed, lateral speed, yaw and front-axle geometry. As the angle closes it starts to unwind the countersteer. The aim is to let you stay on the throttle and catch the car without the assist itself throwing it into an opposite slide.
 - **Make small corrections at parking speed.** The new low-speed response gives a partial stick input time to settle. At 60 Hz with the default setup and the 74° kit, a quarter-stick input reaches half of the requested angle in about 0.15 seconds. Full stick at a standstill reaches 90% of its target in about 0.53 seconds in the steering-controller test. During a slide, the quicker response lets you steer through centre to catch the car.
 - **See the countersteer from the cockpit.** The driver's hands and the steering wheel follow the steering applied to the front wheels. The installer fits the longer FH6 movement to each compatible car's original grip, including cars where both hands rest above the horizontal centreline. The standard round-wheel motion turns approximately 270° each way (540° lock to lock). Supported yokes use approximately 140° each way. The 60° and 74° suspension figures refer to the inside front tyre.
@@ -42,11 +52,13 @@ The mod creates missing kit entries when FH2 Mod Platform builds its working dat
 ## Install and drive
 
 1. Set up the dependencies above and launch FH2 once. Close the game and Azimuth.
-2. Extract the entire **FH2-Drift-Assist-0.7.0-win-x64.zip** and run **Install.exe**. Select the folder containing `azimuth.exe`, then the FH2 **Mount** folder containing `AppxManifest.xml` and `media`.
+2. Extract the entire **FH2-Drift-Assist-0.8.0-win-x64.zip** and run **Install.exe**. Select the folder containing `azimuth.exe`, then the FH2 **Mount** folder containing `AppxManifest.xml` and `media`.
 3. The installer installs the assist, both garage kits and their labels. The animation setup asks for your FH6 `animation.zip` and the three DLLs in the requirements table. If it cannot find Python, select your 64-bit `python.exe` with NumPy installed. Allow the first scan to finish. Keep the selected tools in their original locations.
-4. From your Azimuth folder, start **Play FH2 (Drift Assist).cmd**. This launcher checks the active car folders each time you run it and fits the animation to newly added compatible cars before opening Azimuth. You can create a desktop shortcut to this file. In the garage, fit one suspension and adjust the steering under **Mods → FH2 Drift Assist**.
+4. From your Azimuth folder, start **Play FH2 (Drift Assist).cmd**. This launcher checks the active car folders each time you run it and fits the animation to newly added compatible cars before opening Azimuth. You can create a desktop shortcut to this file. For extra steering travel, fit one suspension in the garage and adjust the steering under **Mods → FH2 Drift Assist**.
 
-**Upgrading.** Select the same folders and keep the complete extracted package together. The installer preserves your existing `FH2DriftAssist.ini`. The new **Stabilize 360 spins** setting defaults to On for existing installations too. If you previously turned off **Drift chase camera**, enable it under **Mods → FH2 Drift Assist** to try the feature.
+**Upgrading from 0.7.0 or earlier.** Close the game and Azimuth, extract the new ZIP to a fresh folder and run **Install.exe** again. Select the same Azimuth and Mount folders. Setup preserves the existing INI, including previous camera and steering choices. The plugin adds a missing `NativeGripSteering` key with value `0` on first launch. An existing value is kept. Setup backs up replaced files under `ModBackups/FH2-Drift-Assist-*/` in your Azimuth folder.
+
+**After installation.** When Azimuth opens, select **Forza Horizon 2 → Play**. If the **Mods** page is missing, exit and use the launcher's Play button instead of launching the game directly. If animation setup stops, the assist and garage changes can already be installed. Check the requested FH6 files and tools, then run **Install.exe** again.
 
 **New cars.** The scan covers car archives and loose default driver clips in `media`, enabled Extra Options car packs, `mediapc` and `mediaoverride`. Compatible cars need the original `scene/Drivers/default/leftRightTurn.gr2` with the steering-wheel track and the matching driver bones. Cars without that clip keep their existing behaviour. The scan records unsupported rigs, corrupt archives and externally edited overrides in `DriftAssistAnimation/FH2/last-scan.json` in your Azimuth folder. Starting `azimuth.exe` directly skips this scan. Suspension options come from the mod platform's database rebuild.
 
@@ -55,6 +67,7 @@ The mod creates missing kit entries when FH2 Mod Platform builds its working dat
 | Setting | Default | Range and effect |
 |---|---:|---|
 | Drift assist | On | Enables quick steering and automatic countersteer. Switch off for normal steering. |
+| Native grip steering | Off | Keep FH2 steering while gripping and blend in the assist during a slide. Requires Drift assist and positive countersteer strength. |
 | Countersteer strength | 150% | 0–150%, in steps of 5%. Higher values increase automatic countersteer. At 0% the game uses normal steering. |
 | Steering input speed | 100% | 50–150%, in steps of 5%. Controls front-wheel response when you steer or reverse your input. |
 | Steering release speed | 100% | 50–150%, in steps of 5%. Lower values give a gentler unwind when you release the stick or keys. |
@@ -72,6 +85,6 @@ The mod creates missing kit entries when FH2 Mod Platform builds its working dat
 
 ## Source and credits
 
-The release includes the corresponding source under `source/`. To build on Windows x64, install **Zig 0.15.2** and use Windows .NET Framework 4.x's C# compiler. Run `.\build.ps1` from a source checkout to build the plugin and installer in `dist/`. The installer embeds the plugin, garage labels and default preset. The upstream dependencies are installed separately.
+The release includes the corresponding source under `source/`. To build on Windows x64, install **Zig 0.15.2** and use Windows .NET Framework 4.x's C# compiler. Run `.\build.ps1` from the extracted `source/` directory to build the plugin and installer in `dist/`. Run `py -3.12 package.py` from the same directory to generate the ZIP and SHA-256 file. The installer embeds the plugin, garage labels and default preset. The upstream dependencies are installed separately.
 
 The steering design also drew on Adam D.'s Assetto Corsa Advanced Gamepad Assist. License and attribution details are included in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

@@ -59,6 +59,15 @@ static PVOID volatile trace_player,trace_confirmed;
 #include "direct_rack.h"
 static SRWLOCK manual_lock=SRWLOCK_INIT;
 static DirectRack manual_state;
+#include "native_grip.h"
+/* manual_lock protects all state here. Settings writers also hold lock. */
+static int native_grip_enabled;
+static NativeGripState fh2_grip_gate;
+static float fh2_grip_weight;
+static void reset_grip_locked(void){
+    native_grip_reset(&fh2_grip_gate);
+    fh2_grip_weight=0;
+}
 static void *manual_body;
 static ULONGLONG manual_tick;
 static volatile LONG reset_player_motion;
@@ -70,9 +79,13 @@ static int fresh_rack(void *body){
            GetTickCount64()-manual_tick<=80;
 }
 static int player_wheel_pose(uintptr_t body);
+static void clear_manual_locked(void){
+    manual_body=NULL; manual_state=(DirectRack){0};
+    reset_grip_locked();
+}
 static void clear_manual(void){
     AcquireSRWLockExclusive(&manual_lock);
-    manual_body=NULL; manual_state=(DirectRack){0};
+    clear_manual_locked();
     ReleaseSRWLockExclusive(&manual_lock);
 }
 #include "visual_lock.h"
@@ -155,7 +168,7 @@ static void reset(int reason){
     AcquireSRWLockExclusive(&manual_lock);
     InterlockedExchangePointer(&trace_player,NULL);
     InterlockedExchangePointer(&trace_confirmed,NULL);
-    manual_body=NULL;manual_state=(DirectRack){0};
+    manual_body=NULL;manual_state=(DirectRack){0};reset_grip_locked();
     ReleaseSRWLockExclusive(&manual_lock);
     memset(&state,0,sizeof(state));last_car=0;InterlockedExchange(&status_code,reason);
 }
@@ -191,6 +204,7 @@ static int wheel_contacts(unsigned char *body){
     return grounded;
 }
 #endif
+#include "rear_slip.h"
 static float correct_steering(float stick,float dt,AssistConfig c,void *expected_car){
     unsigned char *car=acquire_local_car(ptr(base+0x34aba60));
     if(!car){reset(4);return stick;}
@@ -224,10 +238,18 @@ static float correct_steering(float stick,float dt,AssistConfig c,void *expected
                 manual_body=NULL;manual_state=(DirectRack){0};
                 InterlockedExchange(&reset_player_motion,1);
             }
-            if(InterlockedExchange(&reset_player_motion,0) || last_car!=(uintptr_t)car)
-                memset(&state,0,sizeof(state));
+            int native_grip=native_grip_enabled;
+            int discontinuity=InterlockedExchange(&reset_player_motion,0) || last_car!=(uintptr_t)car;
+            if(native_grip && (discontinuity || manual_body!=body || GetTickCount64()-manual_tick>80)){
+                reset_grip_locked();
+                manual_state=(DirectRack){0};
+                discontinuity=1;
+            }
+            if(discontinuity)memset(&state,0,sizeof(state));
             last_car=(uintptr_t)car;
             int supported=grounded>=2 && basis[5]>.45f;
+            float rear_left=-1.f,rear_right=-1.f;
+            if(native_grip && supported && rear_contact_pair(body,&rear_left,&rear_right)==0)supported=0;
             AssistInput in={stick,lateral,forward,atan2f(basis[8],basis[10]),dt,supported,1};
             AssistOutput out=assist_step(&state,&c,in);
             /* Confirm player dynamics by matching the actual wheel solver instance. */
@@ -257,10 +279,16 @@ static float correct_steering(float stick,float dt,AssistConfig c,void *expected
                     rack_update(&manual_state,stick,forward,lateral,out.yaw,state.slip_rate,geometry,limit,dt,measured*57.29578f,c);
                 else
                     rack_unsupported(&manual_state,stick,limit,dt,measured*57.29578f,c,hypotf(lateral,forward));
+                /* Run the previous rack continuously, even while the native wheels
+                   have full authority. The blend advances exactly once per input. */
+                fh2_grip_weight=native_grip?
+                    native_grip_step_contacts(&fh2_grip_gate,dt,forward,lateral,out.yaw,geometry.wheelbase,
+                                              supported,rear_left,rear_right,stick,grounded):1;
                 neutral=manual_state.neutral;hand=manual_state.hand;
                 front_flow=manual_state.front_flow;window_mix=manual_state.window_mix;
                 rack_command=manual_state.angle;rack_target=manual_state.target;direct=1;
-            }else{manual_body=NULL;manual_state=(DirectRack){0};}
+            }else{manual_body=NULL;manual_state=(DirectRack){0};reset_grip_locked();}
+            float wheel_mix=fh2_grip_weight;
             ReleaseSRWLockExclusive(&manual_lock);
             static ULONGLONG next_trace;
             static unsigned trace_count;
@@ -276,15 +304,15 @@ static float correct_steering(float stick,float dt,AssistConfig c,void *expected
                 int ok=InterlockedCompareExchangePointer(&trace_confirmed,NULL,NULL)==body &&
                     readmem(body+8,&demand,4) && readmem(body+0x11c8,&left,4) &&
                     readmem(body+0x1678,&right,4);
-                char line[480];
+                char line[544];
                 float body_slip=atan2f(lateral,forward)*57.29578f;
-                snprintf(line,sizeof(line),"SteerTrace ms=%llu input=%s stick=%.3f out=%.3f slipDeg=%.2f yaw=%.3f holdDeg=%.2f closing=%.3f speed=%.1f ground=%d wheelValid=%d demandDeg=%.2f leftDeg=%.2f rightDeg=%.2f direct=%d targetDeg=%.2f commandDeg=%.2f autoDeg=%.2f handDeg=%.2f frontFlow=%.2f windowMix=%.3f supported=%d limitDeg=%.2f wheelbase=%.3f track=%.3f",
-                    (unsigned long long)now,expected_car?"merged":"pad",stick,direct?stick:out.steering,body_slip,out.yaw,state.hold_angle*57.29578f,
-                    body_slip>=0?-state.slip_rate:state.slip_rate,hypotf(forward,lateral),grounded,ok,demand*57.29578f,left*57.29578f,right*57.29578f,direct,rack_target,rack_command,neutral,hand,front_flow,window_mix,supported,limit,geometry.wheelbase,geometry.track);
+                snprintf(line,sizeof(line),"SteerTrace ms=%llu input=%s stick=%.3f out=%.3f slipDeg=%.2f yaw=%.3f holdDeg=%.2f closing=%.3f speed=%.1f ground=%d wheelValid=%d demandDeg=%.2f leftDeg=%.2f rightDeg=%.2f direct=%d targetDeg=%.2f commandDeg=%.2f autoDeg=%.2f handDeg=%.2f frontFlow=%.2f windowMix=%.3f supported=%d limitDeg=%.2f wheelbase=%.3f track=%.3f nativeGrip=%d rackMix=%.4f rearLat=%.3f/%.3f",
+                    (unsigned long long)now,expected_car?"merged":"pad",stick,(native_grip||direct)?stick:out.steering,body_slip,out.yaw,state.hold_angle*57.29578f,
+                    body_slip>=0?-state.slip_rate:state.slip_rate,hypotf(forward,lateral),grounded,ok,demand*57.29578f,left*57.29578f,right*57.29578f,direct,rack_target,rack_command,neutral,hand,front_flow,window_mix,supported,limit,geometry.wheelbase,geometry.track,native_grip,wheel_mix,rear_left,rear_right);
                 api->log(mod,line);
                 if(parked_sample)++parked_count;else ++trace_count;
             }
-            if(!direct && isfinite(out.steering)&&fabsf(out.steering-stick)>.00001f){
+            if(!native_grip && !direct && isfinite(out.steering)&&fabsf(out.steering-stick)>.00001f){
                 stick=out.steering;
                 InterlockedIncrement(&corrections);
             }
@@ -345,7 +373,15 @@ static void on_keyboard_axis(FH2Context* ctx,void* user){
     if(!readmem(input+6,&type,1) || type==2 || type==3)return;
     void *car=ptr((void*)(uintptr_t)ctx->rsi);
     if(!car || !vt(car,0x2c5cb80))return;
-    if(!gameplay(input))return;
+    if(!gameplay(input)){
+        /* A blocked merged input skips correct_steering. Immediately drop
+           the previous local command even on a one-frame menu interruption. */
+        AcquireSRWLockShared(&manual_lock);
+        int blocked=native_grip_enabled && car==cockpit_player_car;
+        ReleaseSRWLockShared(&manual_lock);
+        if(blocked)reset(2);
+        return;
+    }
     float raw=ctx->xmm[0].f[0];
     if(!isfinite(raw)||fabsf(raw)>1.01f)return;
     AssistConfig c;AcquireSRWLockShared(&lock);c=config;ReleaseSRWLockShared(&lock);
@@ -360,6 +396,8 @@ static DWORD WINAPI setup(void* unused){
             api->log(mod,"Unsupported/modified game code: assist not installed.");return 0;
         }
     }
+    rear_slip_ready=verify_rear_slip_layout();
+    api->log(mod,rear_slip_ready?"Rear tire slip and contact layout confirmed.":"Rear tire slip layout unavailable. Using chassis slip.");
     FH2Hook* hook=api->hook_instruction(mod,"Gamepad after completed native aggregation",base+0x1075fc3,on_input,0);
     if(!hook){api->log(mod,"Input hook rejected; original controls retained.");return 0;}
     if(!api->enable_hooks(mod,hook)){api->log(mod,"Input hook could not be enabled; original controls retained.");return 0;}
@@ -393,7 +431,8 @@ static DWORD WINAPI setup(void* unused){
         FH2Hook *angles=api->hook_instruction(mod,"Player final front wheel angles",base+0x12bab1f,set_wheel_angles,0);
         if(bind && angles && api->enable_hooks(mod,bind) && api->enable_hooks(mod,angles))InterlockedExchange(&lock_ready,1);
     }
-    api->log(mod,lock_ready?"Player front-wheel assist enabled for all standard vehicle specifications.":"Player front-wheel assist unavailable; input fallback active.");
+    api->log(mod,lock_ready?"Player front-wheel assist enabled for all standard vehicle specifications.":
+             "Player front-wheel assist unavailable. Native grip mode retains original inputs.");
     static const unsigned char visual_bytes[]={0xc5,0xf8,0x28,0x48,0x10,0xc5,0xf8,0x28,0x0,0x48,0x8b,0xbc,0x24,0x0,0x1,0x0};
     if(!memcmp(base+0xf582c7,visual_bytes,16)){
         FH2Hook *h=api->hook_instruction(mod,"Render-only wheel steering",base+0xf582c7,visual_wheel,0);
@@ -423,7 +462,7 @@ FH2MOD_EXPORT int fh2mod_init(const FH2ModApi* a){
                          a->add_translation && a->tr;
     chinese=supports_catalog?0:chinese_ui();
     FH2ModInfo info={0};
-    info.size=sizeof(info);info.name="FH2 Drift Assist";info.version="0.7.0";info.platform_version="2.6.0";
+    info.size=sizeof(info);info.name="FH2 Drift Assist";info.version="0.8.0";info.platform_version="2.6.0";
     info.description=menu_text(&Description);
     mod=api->register_mod(&info);if(!mod)return 1;
     if(supports_catalog){
@@ -432,10 +471,15 @@ FH2MOD_EXPORT int fh2mod_init(const FH2ModApi* a){
         if(a->set_mod_description)a->set_mod_description(mod,menu_text(&Description));
     }
     if(!api->add_sql)return 1;
-    api->add_sql(mod,STEERING_RATE_SQL);
-    api->add_sql(mod,drift_kit_sql);
-    if(api->log)api->log(mod,"Queued platform-managed Polestar steering rates: turning=720, straighten=720, countersteer=900. Check database apply log for success.");
     swprintf(ini,MAX_PATH,L"%ls\\fh2-mods\\FH2DriftAssist.ini",api->azimuth_dir);
+    native_grip_enabled=load_int(L"NativeGripSteering",0,0,1);
+    /* The platform hashes its SQL at startup. Leave the base car's rates
+       untouched when using the game's native grip steering. */
+    if(!native_grip_enabled)api->add_sql(mod,STEERING_RATE_SQL);
+    api->add_sql(mod,drift_kit_sql);
+    if(api->log)api->log(mod,native_grip_enabled?
+        "Native grip steering on. Retaining base Polestar steering rates.":
+        "Native grip steering off. Queued Polestar steering rates 720/720/900.");
     register_settings();
     HANDLE thread=CreateThread(0,0,setup,0,0,0);if(!thread)return 1;CloseHandle(thread);return 0;
 }

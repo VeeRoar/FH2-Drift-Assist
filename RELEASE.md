@@ -1,23 +1,23 @@
-# FH2 Drift Assist 0.7.0 — 360° drift chase camera
+# FH2 Drift Assist 0.8.0
 
-This release adds a CarX-inspired chase camera for rolling 360° drifts. Throw a fast spin while moving and you can keep sight of the exit as the car rotates across the frame. Once the car straightens, the camera waits briefly and eases back behind it. Near and far chase views both support it. Ordinary cornering, sustained slides and manual look-around still work as usual.
+**Native grip steering** keeps FH2 steering during normal driving. The assist uses rear tyre slip and vehicle motion to blend in countersteer during a slide and return control as the car regains grip. It works with a controller or the FH2 Mouse & Keyboard plugin.
 
-**Try it.** In **Mods → FH2 Drift Assist**, enable **Drift chase camera** and **Stabilize 360 spins**. Both default to On. To keep the forward camera pivot and use the original spin behaviour, switch off **Stabilize 360 spins** only.
+During a slower transition, the assist can stay engaged through centre as long as you keep the car rotating. Over bumps, it checks the direction of the slide against rear tyre readings to catch the start of a drift sooner.
 
-This release pairs the camera with the playtested steering feel, the Formula Drift (60°) and SLR DRIFT 74° ANGLE KITS suspensions, and the per-car cockpit steering animation.
+1. Close FH2 and Azimuth, extract **FH2-Drift-Assist-0.8.0-win-x64.zip** completely, and run **Install.exe**. Select your Azimuth folder and FH2 **Mount**. To upgrade, select the same folders as before. Your existing INI is kept.
+2. Follow the prompts for cockpit animation setup. Start **Play FH2 (Drift Assist).cmd** from the Azimuth folder, then choose **Forza Horizon 2 → Play**.
+3. Pause and open **Mods → FH2 Drift Assist**. Leave **Drift assist** on, keep **Countersteer strength** above 0% and enable **Native grip steering**. It defaults to **Off**. Turn it off to restore full-time assistance. Restart FH2 for the Polestar 1 steering rates to update.
 
-## Install or upgrade
-
-1. Download **FH2-Drift-Assist-0.7.0-win-x64.zip** from the release assets. Close FH2 and Azimuth, then extract the entire ZIP.
-2. Run **Install.exe** and select your Azimuth folder and FH2 **Mount** folder. If upgrading, select the same folders as before. Your steering settings are preserved.
-3. Follow the installer prompts for the cockpit animations. Launch via **Play FH2 (Drift Assist).cmd** and fit either suspension in **Platform and Handling → Springs and Dampers**.
-
-The tested setup uses FH2 Xbox One build 1.0.0.64 on Windows x64, Azimuth 1.0.4, FH2 Mod Platform 2.9.0 and Extra Options 0.4.4. The guide lists the additional requirements for keyboard driving and cockpit animation setup. [English installation guide](https://github.com/VeeRoar/FH2-Drift-Assist/blob/v0.7.0/README.md)
+The bundle retains both 60° and 74° suspension kits, cockpit steering sync, per-car animation setup and 360° chase camera stabilization. The [English guide](README.md) lists requirements, controls and removal steps.
 
 ## 繁體中文
 
-本版新增受 CarX 啟發的 **360 度漂移鏡頭穩定**。行進中快速甩一圈時，近、遠追車鏡頭都會沿著車輛的移動方向取景，讓你在車身旋轉時仍看得見出彎路線。車頭擺正後，鏡頭會稍作停留，再平順地回到車尾。手動環視及回望隨時可用。
+「**原生抓地轉向**」讓一般行駛沿用 FH2 轉向。車尾滑出時，輔助會依後輪滑移與車身動態逐漸加入反打，恢復抓地後再交回原生轉向。支援手把及 FH2 Mouse & Keyboard 外掛。
 
-到 **Mods → FH2 Drift Assist** 開啟「漂移追車鏡頭」與「360 度漂移鏡頭穩定」，兩項預設皆為開啟。若想保留前移的鏡頭旋轉中心，又想回到原有的甩圈跟隨方式，只要關閉「360 度漂移鏡頭穩定」。
+較慢換邊時，只要車身持續旋轉，輔助便能在通過中線時繼續反打。遇到顛簸時，系統會比對車身側滑方向和後輪讀數，以便更早接住開始滑動的車尾。
 
-完整安裝包包含漂移輔助、兩套漂移懸吊和依各車握點調整的座艙轉向動畫。退出 FH2 與 Azimuth，完整解壓縮本頁的 Windows x64 ZIP，執行 **Install.exe**。升級時請選上次使用的 Azimuth 與 FH2 Mount 資料夾。 [繁體中文安裝指南](https://github.com/VeeRoar/FH2-Drift-Assist/blob/v0.7.0/README.zh-Hant.md)
+1. 完全退出 FH2 與 Azimuth，完整解壓縮 **FH2-Drift-Assist-0.8.0-win-x64.zip**，再執行 **Install.exe**。選擇 Azimuth 與 FH2 **Mount** 資料夾。升級時請選上次使用的位置，安裝程式會保留既有的 INI 設定。
+2. 依提示完成座艙動畫設定。從 Azimuth 資料夾執行 **Play FH2 (Drift Assist).cmd**，再選擇 **Forza Horizon 2 → Play**。
+3. 在暫停選單開啟 **Mods → FH2 Drift Assist**。保持「漂移輔助」開啟，將「自動反打強度」設為高於 0%，再開啟「原生抓地轉向」。這一項預設**關閉**，關閉後恢復全程輔助。Polestar 1 的轉向速率需重啟 FH2 才會更新。
+
+完整套件保留 60° 和 74° 兩套懸吊、座艙轉向同步、各車方向盤動畫安裝工具及 360 度漂移鏡頭穩定。所需工具、設定與移除方式請見[繁體中文指南](README.zh-Hant.md)。

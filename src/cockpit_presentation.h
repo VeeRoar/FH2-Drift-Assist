@@ -11,7 +11,15 @@ static int local_cockpit_angle(unsigned char *car,float *result,float *left,floa
             if(s->valid && GetTickCount64()-s->tick<=80){
                 *left=s->left;
                 *right=s->right;
-                applied=cockpit_angle(*left,*right,binding->limit,result);
+                if(native_grip_enabled && fabsf(*left)<=cockpit_half_turn &&
+                   fabsf(*right)<=cockpit_half_turn){
+                    /* The two fronts can briefly straddle zero when blending
+                       opposite locks. Sum in that interval for continuity. */
+                    float angle=(*left)*(*right)<0 ? *left+*right :
+                                (fabsf(*left)>fabsf(*right)?*left:*right);
+                    float stop=binding->limit*.01745329252f;
+                    applied=cockpit_angle(rack_clip(angle,-stop,stop),0,binding->limit,result);
+                }else applied=cockpit_angle(*left,*right,binding->limit,result);
             }
             ReleaseSRWLockShared(&s->lock);
         }

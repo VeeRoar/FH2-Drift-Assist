@@ -196,10 +196,12 @@ static void verify_stops(int id,int level,float limit,float filtered){
     putf(body-0x350,0);putf(body-0x350+8,0);
 }
 #include "test_chase_spin.h"
+#include "test_flick.h"
+#include "test_native_grip.h"
 int main(int argc,char **argv){
     static FH2ModApi fixture_api;fixture_api.log=quiet;api=&fixture_api;
     base=calloc(1,0x3700000);manager=calloc(1,0xac00);car=calloc(1,0x5000);
-    unsigned char *allocation=calloc(1,0x2400),*game=calloc(1,0x100);
+    unsigned char *allocation=calloc(1,0x2800),*game=calloc(1,0x100);
     sim=calloc(1,0x100);assert(base&&manager&&car&&allocation&&game&&sim);
     pad=manager+0x10;body=allocation+0x400;
     putp(base+0x365d7c8,manager);putp(manager,base+0x2e7a2e8);putp(manager+0xab28,pad);
@@ -239,6 +241,8 @@ int main(int argc,char **argv){
     frames(settled_frames,0,-1);assert(wheels[0]<-1 && wheels[1]<-1);
     mouse_loaded=0;frames(30,.5f,0);assert(manual_state.target>30 && keyboard_frame==AXIS_IDLE);
     puts("PASS physical pad fallback and recovery of merged input");
+    check_native_grip();
+    check_flick_wheels();
 
     /* Cross the full path from remapped axis to both wheel channels with a
        fixed 40-degree slide; the key remains held throughout each interval. */
@@ -294,7 +298,7 @@ int main(int argc,char **argv){
     puts("PASS previously unlisted tuning and untagged kits, visible front wheels, pause, zero strength, disabled and stale input");
 
     unsigned char *first=body,*first_car=car;
-    unsigned char *second_alloc=malloc(0x2400);
+    unsigned char *second_alloc=calloc(1,0x2800);
     assert(second_alloc);unsigned char *second=second_alloc+0x400;
     memcpy(second_alloc,allocation,0x2400);
     memcpy(other,car,0x5000);putp(other+0x4c08,second);

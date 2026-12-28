@@ -37,7 +37,7 @@ static void invalidate_wheel_command(uintptr_t steering){
     if(InterlockedCompareExchangePointer(&trace_player,NULL,(void*)steering)==(void*)steering){
         InterlockedExchangePointer(&trace_confirmed,NULL);
         manual_body=NULL;
-        manual_state=(DirectRack){0};
+        manual_state=(DirectRack){0};reset_grip_locked();
         InterlockedExchange(&reset_player_motion,1);
     }
 }
@@ -81,7 +81,8 @@ static void set_wheel_angles(FH2Context *ctx,void *unused){
     unsigned char *steering=(unsigned char*)ctx->rdi;
     AcquireSRWLockShared(&manual_lock);
     WheelBinding *node=*wheel_binding(ctx->rdi);
-    int player=InterlockedCompareExchangePointer(&trace_player,NULL,NULL)==steering;
+    void *owner=InterlockedCompareExchangePointer(&trace_player,NULL,NULL);
+    int player=owner==steering;
     if(!node || (!player && !node->angle_kit)){ReleaseSRWLockShared(&manual_lock);return;}
     float limit=node->limit;
     float wheelbase=ctx->xmm[8].f[0];
@@ -98,7 +99,22 @@ static void set_wheel_angles(FH2Context *ctx,void *unused){
     const float rad=0.01745329252f;
     DirectRack adjustment={0};
     if(fresh_rack(steering))adjustment=manual_state;
-    if(!adjustment.valid && !node->angle_kit){ReleaseSRWLockShared(&manual_lock);return;}
+    /* A fitted kit normally overrides even without an input packet. Never
+       let that path replace native steering while waiting for the local car. */
+    int hybrid=native_grip_enabled && (player || !owner);
+    if(!adjustment.valid && (hybrid || !node->angle_kit)){ReleaseSRWLockShared(&manual_lock);return;}
+    float weight=hybrid?fh2_grip_weight:1;
+    if(hybrid){
+        int valid=isfinite(weight) && weight>0 && weight<=1 && isfinite(adjustment.angle);
+        for(int w=0;w<2 && valid;w++)for(int j=0;j<2;j++)
+            if(!isfinite(((float*)wheels[w])[j]))valid=0;
+        if(!valid){
+            /* At zero weight the native wheel buffers stay bit-for-bit intact.
+               Presentation still follows the actual completed front angles. */
+            cockpit_capture(&node->cockpit,((float*)wheels[0])[0],((float*)wheels[1])[0]);
+            ReleaseSRWLockShared(&manual_lock);return;
+        }
+    }
     for(int channel=0;channel<2;channel++){
         float request=adjustment.valid?adjustment.angle*rad:((float*)(steering+8))[channel];
         if(!isfinite(request))continue;
@@ -107,8 +123,10 @@ static void set_wheel_angles(FH2Context *ctx,void *unused){
            the inside wheel directly. The outside wheel follows a wider arc. */
         int inner=(signbit(request)!=0) ^ ((track/wheelbase)>0);
         float outer=atan2f(sinf(angle),cosf(angle)+0.25f*fabsf(track/wheelbase)*sinf(angle));
-        ((float*)wheels[inner])[channel]=copysignf(angle,request);
-        ((float*)wheels[1-inner])[channel]=copysignf(outer,request);
+        float inside_angle=copysignf(angle,request),outside_angle=copysignf(outer,request);
+        float *a=(float*)wheels[inner]+channel,*b=(float*)wheels[1-inner]+channel;
+        *a=weight>=1?inside_angle:*a+(inside_angle-*a)*weight;
+        *b=weight>=1?outside_angle:*b+(outside_angle-*b)*weight;
         if(channel==0 && adjustment.valid)
             cockpit_capture(&node->cockpit,((float*)wheels[0])[0],((float*)wheels[1])[0]);
         if(channel==0 && angle>73.5f*rad){
