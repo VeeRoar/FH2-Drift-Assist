@@ -5,7 +5,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / "dist"
-ASSET = DIST / "FH2-Drift-Assist-0.8.0-win-x64.zip"
+ASSET = DIST / "FH2-Drift-Assist-0.9.0-win-x64.zip"
 
 
 def build():

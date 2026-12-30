@@ -159,6 +159,32 @@ static void check_native_grip(void){
         assert(!manual_state.valid && fh2_grip_weight==0);expect_native();
         sim[0x28]=0;
     }
+    pull_layout=1;
+    contacts=4;
+    for(int powered=0;powered<2;powered++){
+        mouse_loaded=powered;
+        assemble_car(body,92001,6,53.25f,21.5f);
+        for(int j=0;j<4;j++){
+            unsigned char *w=body+0x11b0+j*0x4b0;
+            memcpy(w+0x3b0,&j,4);w[0x3a0]=w[0x1b1]=1;
+            putf(w+0x1bc,(powered || j>=2)?18.f:0.f);
+            putf(w+0x1ec,(powered || j>=2)?.9f:0.f);
+            putf(w+0x204,.1f);
+        }
+        for(int j=0;j<70;j++){
+            native_tick(0,0,15.f+.08f*j);check_native_solve(j);
+            assert(!fh2_grip_weight && !manual_state.pull.shift);
+        }
+        assert(manual_state.pull.active==(powered?3:2));
+        rear_test_data(3,1.5f,1.5f);
+        for(int j=0;j<70;j++){native_tick(.07f,7,20);check_native_solve(j);}
+        assert(fh2_grip_weight==1);
+        assert(powered ? manual_state.pull.shift<-.5f : manual_state.pull.shift==0);
+        body[0x11b0+0x1b1]=0;
+        native_tick(.07f,7,20);assert(!manual_state.pull.shift && !manual_state.pull.active);
+    }
+    puts("Verified FH2 rack traction paths");
+    pull_layout=0;
     /* Missing binding: even a sustained slide must leave the raw axes alone. */
     assemble(body,NAN,0);
     for(int i=0;i<45;i++){native_tick(.4f,11,15);expect_native();}
@@ -168,5 +194,9 @@ static void check_native_grip(void){
     putf(body-0x350,0);putf(body-0x350+8,0);
     putf(body+8,0);putf(body+12,0);
     frames(30,0,0);
+    native_tick(.5f,0,18);
+    assert(fh2_grip_weight==1 && manual_state.valid);
+    check_native_solve(0);
+    puts("PASS full-time assist on a straight after switching native grip off");
     puts("PASS FH2 native grip: signed rear fields, pad/merged raw axes, stock/60/74, four native channels, fresh per-tick blend, both cockpit paths, rear airborne, pause, expiry and missing solver");
 }

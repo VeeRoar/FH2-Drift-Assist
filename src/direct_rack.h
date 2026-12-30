@@ -1,6 +1,7 @@
 #ifndef DIRECT_RACK_H
 #define DIRECT_RACK_H
 #include <math.h>
+#include "front_drive.h"
 typedef struct {float wheelbase,track;} RackGeometry;
 typedef struct {
     float angle,target;
@@ -9,6 +10,8 @@ typedef struct {
     float left_range,right_range;
     float front_flow,window_mix;
     float yaw_magnitude;
+    DriveFrame tires;
+    DriveState pull;
 } DirectRack;
 static float rack_clip(float x,float lo,float hi){return fminf(hi,fmaxf(lo,x));}
 static float rack_blend(float v,float lo,float hi){
@@ -90,7 +93,10 @@ static void rack_update(DirectRack *r,float stick,float forward,float lateral,
     float left=atan2f(cross,fmaxf(.1f,forward+fore_delta))*degrees;
     float right=atan2f(cross,fmaxf(.1f,forward-fore_delta))*degrees;
     float flow=.5f*(left+right);
-    r->front_flow=flow;
+    r->front_flow=flow; /* retain raw geometric flow for diagnostics */
+    float trim=fd_shift(&r->pull,&r->tires,dt,forward,slip,yaw,
+                        slip_rate*degrees*copysignf(1,slip),flow,stick);
+    if(trim!=0){flow+=trim;left+=trim;right+=trim;}
     float lead=rack_clip(slip_rate*degrees*.09f*rack_clip(cfg.damping,0,1.5f),-10,10);
     float alignment=(flow+lead)*(.82f+.12f*strength);
     float same_side=copysignf(fmaxf(0,alignment*copysignf(1,slip)),slip);

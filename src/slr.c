@@ -205,6 +205,7 @@ static int wheel_contacts(unsigned char *body){
 }
 #endif
 #include "rear_slip.h"
+#include "contact.h"
 static float correct_steering(float stick,float dt,AssistConfig c,void *expected_car){
     unsigned char *car=acquire_local_car(ptr(base+0x34aba60));
     if(!car){reset(4);return stick;}
@@ -275,15 +276,17 @@ static float correct_steering(float stick,float dt,AssistConfig c,void *expected
                 }
                 if(manual_body!=body || tick-manual_tick>100)manual_state=(DirectRack){0};
                 manual_body=body; manual_tick=tick; cockpit_player_car=car;
-                if(supported)
-                    rack_update(&manual_state,stick,forward,lateral,out.yaw,state.slip_rate,geometry,limit,dt,measured*57.29578f,c);
-                else
-                    rack_unsupported(&manual_state,stick,limit,dt,measured*57.29578f,c,hypotf(lateral,forward));
                 /* Run the previous rack continuously, even while the native wheels
                    have full authority. The blend advances exactly once per input. */
                 fh2_grip_weight=native_grip?
                     native_grip_step_contacts(&fh2_grip_gate,dt,forward,lateral,out.yaw,geometry.wheelbase,
                                               supported,rear_left,rear_right,stick,grounded):1;
+                manual_state.tires=contact_frame(body,supported?grounded:0,fh2_grip_weight);
+                if(!supported)manual_state.pull=(DriveState){0};
+                if(supported)
+                    rack_update(&manual_state,stick,forward,lateral,out.yaw,state.slip_rate,geometry,limit,dt,measured*57.29578f,c);
+                else
+                    rack_unsupported(&manual_state,stick,limit,dt,measured*57.29578f,c,hypotf(lateral,forward));
                 neutral=manual_state.neutral;hand=manual_state.hand;
                 front_flow=manual_state.front_flow;window_mix=manual_state.window_mix;
                 rack_command=manual_state.angle;rack_target=manual_state.target;direct=1;
@@ -397,6 +400,10 @@ static DWORD WINAPI setup(void* unused){
         }
     }
     rear_slip_ready=verify_rear_slip_layout();
+    unsigned char signed_sr[8],long_fx[6];
+    pull_layout=rear_slip_ready && readmem(base+0x12b41dc,signed_sr,8) &&
+        !memcmp(signed_sr,"\xc5\xfa\x11\x93\xec\x01\x00\x00",8) &&
+        readmem(base+0x12b4203,long_fx,6) && !memcmp(long_fx,"\x89\x83\xbc\x01\x00\x00",6);
     api->log(mod,rear_slip_ready?"Rear tire slip and contact layout confirmed.":"Rear tire slip layout unavailable. Using chassis slip.");
     FH2Hook* hook=api->hook_instruction(mod,"Gamepad after completed native aggregation",base+0x1075fc3,on_input,0);
     if(!hook){api->log(mod,"Input hook rejected; original controls retained.");return 0;}
@@ -462,7 +469,7 @@ FH2MOD_EXPORT int fh2mod_init(const FH2ModApi* a){
                          a->add_translation && a->tr;
     chinese=supports_catalog?0:chinese_ui();
     FH2ModInfo info={0};
-    info.size=sizeof(info);info.name="FH2 Drift Assist";info.version="0.8.0";info.platform_version="2.6.0";
+    info.size=sizeof(info);info.name="FH2 Drift Assist";info.version="0.9.0";info.platform_version="2.6.0";
     info.description=menu_text(&Description);
     mod=api->register_mod(&info);if(!mod)return 1;
     if(supports_catalog){

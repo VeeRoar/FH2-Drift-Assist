@@ -21,7 +21,7 @@ static const char *catalog,*description;
 static void *game(void){return NULL;}
 static void *code(uint32_t unused){(void)unused;return NULL;}
 static FH2Mod *reg(const FH2ModInfo *info){
-    assert(!strcmp(info->version,"0.8.0"));
+    assert(!strcmp(info->version,"0.9.0"));
     description=info->description;return (FH2Mod*)1;
 }
 static int language(FH2Mod *mod,const char *tag,const char *data,size_t size){
@@ -96,9 +96,10 @@ int main(int argc,char **argv){
     FH2Setting *deadzone=row("Deadzone");
     assert(deadzone->min==0 && deadzone->max==.15f && deadzone->step==.01f && deadzone->display_scale==100);
     int custom=!strcmp(argv[4],"read");
+    int expected_native=custom || !strcmp(argv[4],"saved-on");
     FH2Setting *native=row("NativeGripSteering");
-    assert(native->kind==FH2_SETTING_ON_OFF && native->value==custom && native->on_change);
-    assert(kit_rows==1 && polestar_rows==!custom);
+    assert(native->kind==FH2_SETTING_ON_OFF && native->value==expected_native && native->on_change);
+    assert(kit_rows==1 && polestar_rows==!expected_native);
     if(!strcmp(argv[4],"write"))native->on_change(native->user,native->key,1);
     for(size_t i=0;i<sizeof(keys)/sizeof(*keys);i++){
         FH2Setting *s=row(keys[i]);

@@ -84,6 +84,11 @@ class Probe {
         ini.write_bytes(disabled_spin)
         subprocess.run(command, check=True)
         assert ini.read_bytes() == disabled_spin
+        for value in (b"0", b"1"):
+            saved = disabled_spin + b"NativeGripSteering=" + value + b"\r\n"
+            ini.write_bytes(saved)
+            subprocess.run(command, check=True)
+            assert ini.read_bytes() == saved
 
         sql = (package / "source/src/drift_kits.sql").read_text(encoding="utf-8")
         db = sqlite3.connect(":memory:")
