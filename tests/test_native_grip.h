@@ -161,7 +161,9 @@ static void check_native_grip(void){
     }
     pull_layout=1;
     contacts=4;
+    for(int preset=0;preset<2;preset++)
     for(int powered=0;powered<2;powered++){
+        street_enabled=preset;
         mouse_loaded=powered;
         assemble_car(body,92001,6,53.25f,21.5f);
         for(int j=0;j<4;j++){
@@ -183,6 +185,8 @@ static void check_native_grip(void){
         body[0x11b0+0x1b1]=0;
         native_tick(.07f,7,20);assert(!manual_state.pull.shift && !manual_state.pull.active);
     }
+    assert(manual_state.street);
+    street_enabled=0;
     puts("Verified FH2 rack traction paths");
     pull_layout=0;
     /* Missing binding: even a sustained slide must leave the raw axes alone. */

@@ -72,7 +72,7 @@ class Probe {
             assert strings(loose.read_bytes()) == expected, zip_path
         ini = az / "fh2-mods/FH2DriftAssist.ini"
         assert ini.read_bytes() == (package / "source/preset/FH2DriftAssist.ini").read_bytes()
-        for option in (b"CockpitSync=1", b"StabilizeSpins=1", b"NativeGripSteering=0"):
+        for option in (b"CockpitSync=1", b"StabilizeSpins=1", b"NativeGripSteering=0", b"StreetPreset=0"):
             assert option in ini.read_bytes().splitlines()
         custom_preset = b"[DriftAssist]\r\nDeadzone=9\r\nCockpitSync=0\r\n"
         ini.write_bytes(custom_preset)
@@ -85,7 +85,7 @@ class Probe {
         subprocess.run(command, check=True)
         assert ini.read_bytes() == disabled_spin
         for value in (b"0", b"1"):
-            saved = disabled_spin + b"NativeGripSteering=" + value + b"\r\n"
+            saved = disabled_spin + b"NativeGripSteering=" + value + b"\r\nStreetPreset=" + value + b"\r\n"
             ini.write_bytes(saved)
             subprocess.run(command, check=True)
             assert ini.read_bytes() == saved

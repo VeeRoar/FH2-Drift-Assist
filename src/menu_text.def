@@ -21,3 +21,6 @@ DRIFT_MENU_TEXT(SpinCameraHelp, "During a fast spin, keep the chase camera facin
 
 DRIFT_MENU_TEXT(NativeGripSteeringLabel, "Native grip steering", "原生抓地轉向")
 DRIFT_MENU_TEXT(NativeGripSteeringHelp, "With drift assist on, keep FH2 steering while gripping. Blend in drift assist as the rear slides, then return smoothly to FH2 steering. Restart for Polestar 1 rates.", "啟用漂移輔助時，抓地行駛沿用 FH2 原生轉向。車尾側滑時逐漸介入，恢復抓地後平順交回原生轉向。Polestar 1 的轉向速率需重新啟動遊戲才會更新。")
+
+DRIFT_MENU_TEXT(StreetPresetLabel, "Street preset", "街道操控預設（Street）")
+DRIFT_MENU_TEXT(StreetPresetHelp, "Adds a little more countersteer as a slide builds, even at full stick. Turn off to return to your own settings.", "車尾甩出時略微加強反打，搖桿推到底時仍保留輔助。關閉後沿用原有調校。")

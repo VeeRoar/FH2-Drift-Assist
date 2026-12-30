@@ -15,13 +15,13 @@ static const Text messages[]={
 #include "../src/menu_text.def"
 #undef DRIFT_MENU_TEXT
 };
-static FH2Setting rows[10];
+static FH2Setting rows[11];
 static int count,zh,official,translated;
 static const char *catalog,*description;
 static void *game(void){return NULL;}
 static void *code(uint32_t unused){(void)unused;return NULL;}
 static FH2Mod *reg(const FH2ModInfo *info){
-    assert(!strcmp(info->version,"0.9.0"));
+    assert(!strcmp(info->version,"0.10.0"));
     description=info->description;return (FH2Mod*)1;
 }
 static int language(FH2Mod *mod,const char *tag,const char *data,size_t size){
@@ -82,8 +82,8 @@ int main(int argc,char **argv){
     if(official){api.add_translation=language;api.tr=translate;api.set_mod_description=describe;}
     HMODULE dll=LoadLibraryA(argv[1]);assert(dll);
     int (*init)(const FH2ModApi*)=(void*)GetProcAddress(dll,"fh2mod_init");
-    assert(init && !init(&api) && count==10);
-    assert(translated==(official?21:0));check_text(description,"Description");
+    assert(init && !init(&api) && count==11);
+    assert(translated==(official?23:0));check_text(description,"Description");
     for(int i=0;i<count;i++){
         const char *key=!strcmp(rows[i].key,"FrontSlipDegrees")?"FrontSlip":rows[i].key;
         if(!strcmp(key,"StabilizeSpins"))key="SpinCamera";
@@ -96,7 +96,12 @@ int main(int argc,char **argv){
     FH2Setting *deadzone=row("Deadzone");
     assert(deadzone->min==0 && deadzone->max==.15f && deadzone->step==.01f && deadzone->display_scale==100);
     int custom=!strcmp(argv[4],"read");
-    int expected_native=custom || !strcmp(argv[4],"saved-on");
+    int expected_native=custom || !strcmp(argv[4],"both") || !strcmp(argv[4],"saved-on");
+    FH2Setting *street=row("StreetPreset");
+    assert(street->kind==FH2_SETTING_ON_OFF && street->value==(custom || !strcmp(argv[4],"both") || !strcmp(argv[4],"street-only")) && street->on_change);
+    if(!strcmp(argv[4],"write"))street->on_change(street->user,street->key,1);
+    if(!strcmp(argv[4],"both") || !strcmp(argv[4],"street-only"))
+        street->on_change(street->user,street->key,0);
     FH2Setting *native=row("NativeGripSteering");
     assert(native->kind==FH2_SETTING_ON_OFF && native->value==expected_native && native->on_change);
     assert(kit_rows==1 && polestar_rows==!expected_native);
@@ -118,6 +123,6 @@ int main(int argc,char **argv){
         cockpit->on_change(cockpit->user,cockpit->key,0);
         spin->on_change(spin->user,spin->key,0);
     }
-    printf("PASS API %s %s %s: 10 localized settings, 21 texts and saved values\n",argv[3],argv[2],argv[4]);
+    printf("PASS API %s %s %s: 11 localized settings, 23 texts and saved values\n",argv[3],argv[2],argv[4]);
     return 0;
 }

@@ -2,6 +2,7 @@
 #define DIRECT_RACK_H
 #include <math.h>
 #include "front_drive.h"
+#include "street.h"
 typedef struct {float wheelbase,track;} RackGeometry;
 typedef struct {
     float angle,target;
@@ -12,6 +13,8 @@ typedef struct {
     float yaw_magnitude;
     DriveFrame tires;
     DriveState pull;
+    int street,street_tracking;
+    float street_reference;
 } DirectRack;
 static float rack_clip(float x,float lo,float hi){return fminf(hi,fmaxf(lo,x));}
 static float rack_blend(float v,float lo,float hi){
@@ -26,7 +29,8 @@ static float wheel_bound(float wheel_deg,int right_wheel,float curvature,float l
     float rack=atan2f(sinf(mag),cosf(mag)-curvature*sinf(mag))*57.29578f;
     return copysignf(fminf(rack,limit),a);
 }
-static void rack_drive(DirectRack *r,float stick,float limit,float dt,AssistConfig cfg,float ground_speed){
+static void rack_drive(DirectRack *r,float stick,float limit,float dt,AssistConfig cfg,float ground_speed,
+                       float beta,float yaw,float growth,float blend){
     float driver=copysignf(rack_clip((fabsf(stick)-cfg.deadzone)/(1.f-cfg.deadzone),0,1),stick);
     r->hand=driver*(driver<0?r->left_range:r->right_range);
     /* A stick returning through centre blends into the released response. */
@@ -46,8 +50,31 @@ static void rack_drive(DirectRack *r,float stick,float limit,float dt,AssistConf
     const float parking_tau=.150f/.69314718f;
     float tau=.024f+(parking_tau-.024f)*(1.f-quick);
     r->target=rack_clip(r->neutral+r->hand,-limit,limit);
+    if(r->street && cfg.enabled){
+        /* Integrate the unassisted-by-Street rack alongside the real one.
+           Both start from the actual angle when switched live. */
+        if(!r->street_tracking)r->street_reference=r->angle;
+        r->street_tracking=1;
+        float base_step=(r->target-r->street_reference)*(-expm1f(-dt*speed/tau));
+        r->street_reference+=rack_clip(base_step,-rate*dt,rate*dt);
+        StreetCorrection request=street_catch(&r->tires,&r->pull,dt,ground_speed,
+            beta,yaw,growth,r->front_flow,r->target,blend,cfg.front_slip_deg,driver);
+        if(request.extra!=0){
+            r->target=rack_clip(r->target+request.extra,-limit,limit);
+            if((r->target-r->angle)*request.extra>0){
+                rate*=1+request.boost;
+                tau/=1+request.boost;
+            }
+        }
+    }else r->street_tracking=0;
     float delta=(r->target-r->angle)*(-expm1f(-dt*speed/tau));
     r->angle+=rack_clip(delta,-rate*dt,rate*dt);
+    if(r->street_tracking){
+        /* Taper added travel to zero at the ordinary centre crossing.
+           A previous full-stick catch must never cost a frame on a flick. */
+        float allowance=fminf(2.4f,.10f*fabsf(r->street_reference));
+        r->angle=rack_clip(r->angle,r->street_reference-allowance,r->street_reference+allowance);
+    }
 }
 /* When support is lost there is no reliable contact-patch direction.
    Carry forward the last supported steering interval, including both
@@ -59,7 +86,7 @@ static void rack_unsupported(DirectRack *r,float stick,float limit,float dt,floa
         r->neutral=0;
         r->left_range=r->right_range=limit;
     }
-    rack_drive(r,stick,limit,dt,cfg,ground_speed);
+    rack_drive(r,stick,limit,dt,cfg,ground_speed,0,0,0,0);
 }
 /* Angles are in degrees, yaw and sideslip rate in radians/s. The front
    axle distance is estimated from the wheelbase observed by the solver. */
@@ -133,6 +160,6 @@ static void rack_update(DirectRack *r,float stick,float forward,float lateral,
         if(slip>0)r->right_range=fminf(r->right_range,catch_range);
         else r->left_range=fminf(r->left_range,catch_range);
     }
-    rack_drive(r,stick,limit,dt,cfg,speed);
+    rack_drive(r,stick,limit,dt,cfg,speed,slip,yaw,copysignf(1,slip)*slip_rate*degrees,blend);
 }
 #endif

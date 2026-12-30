@@ -62,6 +62,7 @@ static DirectRack manual_state;
 #include "native_grip.h"
 /* manual_lock protects all state here. Settings writers also hold lock. */
 static int native_grip_enabled;
+static int street_enabled;
 static NativeGripState fh2_grip_gate;
 static float fh2_grip_weight;
 static void reset_grip_locked(void){
@@ -281,6 +282,7 @@ static float correct_steering(float stick,float dt,AssistConfig c,void *expected
                 fh2_grip_weight=native_grip?
                     native_grip_step_contacts(&fh2_grip_gate,dt,forward,lateral,out.yaw,geometry.wheelbase,
                                               supported,rear_left,rear_right,stick,grounded):1;
+                manual_state.street=street_enabled;
                 manual_state.tires=contact_frame(body,supported?grounded:0,fh2_grip_weight);
                 if(!supported)manual_state.pull=(DriveState){0};
                 if(supported)
@@ -469,7 +471,7 @@ FH2MOD_EXPORT int fh2mod_init(const FH2ModApi* a){
                          a->add_translation && a->tr;
     chinese=supports_catalog?0:chinese_ui();
     FH2ModInfo info={0};
-    info.size=sizeof(info);info.name="FH2 Drift Assist";info.version="0.9.0";info.platform_version="2.6.0";
+    info.size=sizeof(info);info.name="FH2 Drift Assist";info.version="0.10.0";info.platform_version="2.6.0";
     info.description=menu_text(&Description);
     mod=api->register_mod(&info);if(!mod)return 1;
     if(supports_catalog){
@@ -480,6 +482,7 @@ FH2MOD_EXPORT int fh2mod_init(const FH2ModApi* a){
     if(!api->add_sql)return 1;
     swprintf(ini,MAX_PATH,L"%ls\\fh2-mods\\FH2DriftAssist.ini",api->azimuth_dir);
     native_grip_enabled=load_int(L"NativeGripSteering",0,0,1);
+    street_enabled=GetPrivateProfileIntW(L"DriftAssist",L"StreetPreset",0,ini)==1;
     /* The platform hashes its SQL at startup. Leave the base car's rates
        untouched when using the game's native grip steering. */
     if(!native_grip_enabled)api->add_sql(mod,STEERING_RATE_SQL);

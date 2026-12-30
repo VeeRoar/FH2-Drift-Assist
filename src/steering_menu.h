@@ -53,6 +53,7 @@ static void retry_save(void){
     AcquireSRWLockExclusive(&lock);
     save_int(L"Enabled",config.enabled);
     save_int(L"NativeGripSteering",native_grip_enabled);
+    save_int(L"StreetPreset",street_enabled);
     save_int(L"ChaseCamera",camera_enabled);
     save_int(L"StabilizeSpins",stabilize_spins);
     save_int(L"CockpitSync",cockpit_enabled);
@@ -67,6 +68,11 @@ static void changed(void *user,const char *key,int value){
         config.enabled=!!value;
         if(!value)clear_manual();
         save_int(L"Enabled",config.enabled);
+    }else if(!strcmp(key,"StreetPreset")){
+        AcquireSRWLockExclusive(&manual_lock);
+        street_enabled=!!value;
+        ReleaseSRWLockExclusive(&manual_lock);
+        save_int(L"StreetPreset",street_enabled);
     }else if(!strcmp(key,"NativeGripSteering")){
         AcquireSRWLockExclusive(&manual_lock);
         if(native_grip_enabled!=!!value){
@@ -115,6 +121,7 @@ static void register_settings(void){
     stabilize_spins=load_int(L"StabilizeSpins",1,0,1);
     add_toggle("Enabled",&EnabledLabel,&EnabledHelp,config.enabled);
     add_toggle("NativeGripSteering",&NativeGripSteeringLabel,&NativeGripSteeringHelp,native_grip_enabled);
+    add_toggle("StreetPreset",&StreetPresetLabel,&StreetPresetHelp,street_enabled);
     for(size_t i=0;i<SLIDER_COUNT;i++){
         const DriftSlider *s=&sliders[i];
         int scale=s->storage_scale;
